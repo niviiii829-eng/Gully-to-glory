@@ -230,35 +230,41 @@ function makePlayer(shirtColor,trouserColor){
 }
 
 // BATTER
-const batter = new THREE.Group();
+// BATTER
+const batter = makePlayer(0x168cff, 0x202020);
+batter.position.set(0, 0, 4.5);
+batter.scale.set(1.5, 1.5, 1.5);
 scene.add(batter);
-batter.position.set(0,0,4.5);
-
-const batterBody = makePlayer(0x2454a6,0x252a32);
-batter.add(batterBody);
 
 // BAT PIVOT
 const batPivot = new THREE.Group();
-batPivot.position.set(.48,1.05,-.12);
+batPivot.position.set(.48, 1.05, -.12);
 batter.add(batPivot);
 
-const batBlade = makeBox(
- .24,1.05,.12,0,.48,0,0xc9974d,batPivot
+makeBox(
+ .24, 1.05, .12,
+ 0, .48, 0,
+ 0xffc15a,
+ batPivot
 );
+
 const batHandle = new THREE.Mesh(
- new THREE.CylinderGeometry(.055,.055,.5,8),
+ new THREE.CylinderGeometry(.055, .055, .5, 8),
  mat(0x49382c)
 );
-batHandle.position.y=1.25;
+batHandle.position.y = 1.25;
 batPivot.add(batHandle);
 
-batPivot.rotation.z=-.3;
+batPivot.rotation.z = -.3;
 
 // BOWLER
-const bowler = makePlayer(0xd94b35,0x252a32);
-bowler.position.set(0,0,-13);
+const bowler = makePlayer(0xff3030, 0x202020);
+bowler.position.set(0, 0, -13);
+bowler.scale.set(1.5, 1.5, 1.5);
 scene.add(bowler);
 
+// BALL
+const ball = makeSphere(.16, 0, 1, -12, 0xc52c24);
 // BALL
 const ball = makeSphere(.16,0,1,-12,0xc52c24);
 
