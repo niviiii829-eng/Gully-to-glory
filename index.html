@@ -161,8 +161,7 @@ function hit(){
   runs+=score;
   runsText.textContent=runs;
   ballMoving=false;
-  ball.position.set(ballX+2,1.5,-4);
-
+  ball.position.set(ballX,1.5,-4);
   if(runs>=20){
    message.textContent='20 RUNS! Challenge complete!';
   }else if(balls>=6){
