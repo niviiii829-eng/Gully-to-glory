@@ -222,28 +222,30 @@ document.getElementById('restart').addEventListener('click',()=>{
 });
 
 let lastStart=0;
+
 function animate(time){
  requestAnimationFrame(animate);
+
  if(shotFlight){
   ball.position.x+=shotVX;
   ball.position.y+=shotVY;
   ball.position.z+=shotVZ;
-
   shotVY-=0.012;
 
   if(ball.position.y<=0.16){
-    ball.position.y=0.16;
-    shotFlight=false;
+   ball.position.y=0.16;
+   shotFlight=false;
   }
-}else if(ballMoving){
+ }else if(ballMoving){
   ballZ+=.17;
   ball.position.set(
-    ballX,
-    1+Math.sin(time*.012)*.04,
-    ballZ
+   ballX,
+   1+Math.sin(time*.012)*.04,
+   ballZ
   );
   if(ballZ>5)finishBall();
-}
+ }
+
  if(swing>0){
   swing=Math.max(0,swing-.09);
   bat.rotation.x=-swing*.9;
@@ -252,9 +254,16 @@ function animate(time){
   bat.rotation.x=0;
   bat.rotation.z=-.25;
  }
- if(!ballMoving && !shotFlight && balls<6 && runs<20 && time-lastStart>1800){
+
+ if(!ballMoving && !shotFlight &&
+    balls<6 && runs<20 && time-lastStart>1800){
+  startBall();
+  lastStart=time;
+ }
+
  renderer.render(scene,camera);
 }
+
 animate(0);
 
 addEventListener('resize',()=>{
