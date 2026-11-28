@@ -342,10 +342,8 @@ function swingBat(){
   shotFlight=true;
 
   // Ball travels forward in the direction of the shot
-const shotDirection = Math.sign(ballX - batter.position.x);
-
-shotVX = shotDirection * 0.12;
-shotVY = 0.24;
+shotVX = (ballX - batter.position.x) * 0.12;
+shotVY = 0.2;
 shotVZ = -0.32;
 
   message.textContent=
