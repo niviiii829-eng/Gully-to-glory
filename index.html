@@ -145,16 +145,33 @@ function startBall(){
 function hit(){
  if(!ballMoving || hitDone)return;
  swing=1;
- if(ballZ>-4.5 && ballZ<1.5 && Math.abs(ballX-camera.position.x)<2.2){
+
+ if(ballZ>-4.5 && ballZ<1.5 &&
+    Math.abs(ballX-camera.position.x)<2.2){
+
   hitDone=true;
+  balls++;
+  ballsText.textContent=balls;
+
   const timing=1-Math.abs(ballZ+1.5)/6;
-  const score=timing>.78?6:timing>.48?4:timing>.22?2:1;
+  const score=timing>.78?6:
+              timing>.48?4:
+              timing>.22?2:1;
+
   runs+=score;
   runsText.textContent=runs;
-  message.textContent=score===6?'SIX! What a shot!':score===4?'FOUR! Beautiful boundary!':score+' runs! Keep going!';
   ballMoving=false;
   ball.position.set(ballX+2,1.5,-4);
-  if(runs>=20)message.textContent='20 RUNS! Practice challenge complete!';
+
+  if(runs>=20){
+   message.textContent='20 RUNS! Challenge complete!';
+  }else if(balls>=6){
+   message.textContent='Over finished! Tap RESTART to try again.';
+  }else{
+   message.textContent=score===6?'SIX! What a shot!':
+                       score===4?'FOUR! Beautiful boundary!':
+                       score+' runs! Keep going!';
+  }
  }else{
   message.textContent='Missed! Watch the next ball.';
  }
