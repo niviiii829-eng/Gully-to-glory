@@ -5,30 +5,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Gully to Glory</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#111;color:white;font-family:Arial}
 canvas{display:block;touch-action:none}
 #hud{
  position:fixed;top:12px;left:12px;z-index:5;
- background:#101522dd;padding:12px 15px;border-radius:12px;
+ background:#101522eF;padding:12px 15px;border-radius:12px;
  line-height:1.6
 }
 #hud strong{color:#b9ff8a}
 #message{
- position:fixed;top:85px;left:0;width:100%;text-align:center;
- font-size:19px;font-weight:bold;text-shadow:0 2px 5px black;
- z-index:5;pointer-events:none;padding:0 12px
+ position:fixed;top:90px;left:0;width:100%;
+ text-align:center;font-size:18px;font-weight:bold;
+ text-shadow:0 2px 5px black;z-index:5;
+ pointer-events:none;padding:0 12px
 }
 #controls{
  position:fixed;bottom:18px;left:0;width:100%;
- display:flex;justify-content:space-between;align-items:center;
- padding:0 16px;z-index:5
+ display:flex;justify-content:space-between;
+ align-items:center;padding:0 16px;z-index:5
 }
 button{
- border:0;border-radius:14px;background:#202b40eF;color:white;
- font-size:18px;padding:17px 20px;touch-action:none
+ border:0;border-radius:14px;background:#202b40ed;
+ color:white;font-size:18px;padding:17px 20px;
+ touch-action:none
 }
 #hit{background:#8b48e8;font-weight:bold;padding:20px 28px}
 #restart{
@@ -36,9 +37,14 @@ button{
  font-size:13px;padding:12px
 }
 .small{font-size:12px;color:#d3d8e5}
+#error{
+ display:none;position:fixed;inset:15px;z-index:20;
+ background:#241313;color:white;padding:18px;
+ border:2px solid #ff5555;border-radius:12px;
+ overflow:auto;white-space:pre-wrap
+}
 </style>
 </head>
-
 <body>
 
 <div id="hud">
@@ -59,277 +65,267 @@ button{
  <button id="hit">HIT!</button>
 </div>
 
+<div id="error"></div>
+
+<script>
+window.onerror=function(message,source,line){
+ const box=document.getElementById('error');
+ box.style.display='block';
+ box.textContent='GAME ERROR:\n'+message+'\nLine: '+line;
+};
+</script>
+
 <script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-// SCENE
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87c7ed);
-scene.fog = new THREE.Fog(0x87c7ed,35,95);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87c7ed);
+scene.fog=new THREE.Fog(0x87c7ed,40,100);
 
-// CAMERA
-const camera = new THREE.PerspectiveCamera(
- 65,innerWidth/innerHeight,0.1,150
+const camera=new THREE.PerspectiveCamera(
+ 60,innerWidth/innerHeight,.1,150
 );
-camera.position.set(0,6.5,13);
-camera.lookAt(0,1.2,-5);
+camera.position.set(0,7,16);
+camera.lookAt(0,1,-4);
 
-// RENDERER
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
 
-// LIGHTS
 scene.add(new THREE.HemisphereLight(0xffffff,0x567344,2));
 
-const sun = new THREE.DirectionalLight(0xffffff,2);
+const sun=new THREE.DirectionalLight(0xffffff,2);
 sun.position.set(-10,20,10);
-sun.castShadow = true;
+sun.castShadow=true;
 scene.add(sun);
 
-// MATERIALS
-function mat(color){
+function material(color){
  return new THREE.MeshStandardMaterial({color});
 }
 
-function makeBox(w,h,d,x,y,z,color,parent=scene){
- const mesh = new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),mat(color)
+function box(w,h,d,x,y,z,color,parent=scene){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),material(color)
  );
  mesh.position.set(x,y,z);
- mesh.castShadow = true;
- mesh.receiveShadow = true;
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
  parent.add(mesh);
  return mesh;
 }
 
-function makeSphere(r,x,y,z,color,parent=scene){
- const mesh = new THREE.Mesh(
-  new THREE.SphereGeometry(r,16,12),mat(color)
+function sphere(r,x,y,z,color,parent=scene){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(r,16,12),material(color)
  );
  mesh.position.set(x,y,z);
- mesh.castShadow = true;
+ mesh.castShadow=true;
  parent.add(mesh);
  return mesh;
 }
 
 // GROUND
-const ground = new THREE.Mesh(
- new THREE.PlaneGeometry(100,100),mat(0x478b3d)
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(100,100),
+ material(0x478b3d)
 );
-ground.rotation.x = -Math.PI/2;
-ground.receiveShadow = true;
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
 scene.add(ground);
 
 // PITCH
-makeBox(5,0.04,29,0,0.02,-5,0x98704a);
+box(5,.04,29,0,.02,-5,0x98704a);
 
-// PITCH LINES
 for(const z of [-18,7]){
- makeBox(5,.025,.12,0,.06,z,0xffffff);
+ box(5,.025,.12,0,.06,z,0xffffff);
  for(const x of [-2.1,2.1]){
-  makeBox(.08,.03,1,x,.07,z,0xffffff);
+  box(.08,.03,1,x,.07,z,0xffffff);
  }
 }
 
 // BOUNDARY
-const boundary = new THREE.Mesh(
+const boundary=new THREE.Mesh(
  new THREE.RingGeometry(29,29.25,100),
- mat(0xffffff)
+ material(0xffffff)
 );
-boundary.rotation.x = -Math.PI/2;
-boundary.position.y = .04;
+boundary.rotation.x=-Math.PI/2;
+boundary.position.y=.04;
 scene.add(boundary);
 
 // TREES
 for(let i=0;i<24;i++){
- const a = i/24*Math.PI*2;
- const x = Math.cos(a)*34;
- const z = Math.sin(a)*34;
+ const a=i/24*Math.PI*2;
+ const x=Math.cos(a)*34;
+ const z=Math.sin(a)*34;
 
- const trunk = new THREE.Mesh(
+ const trunk=new THREE.Mesh(
   new THREE.CylinderGeometry(.18,.25,2,7),
-  mat(0x79502d)
+  material(0x79502d)
  );
  trunk.position.set(x,1,z);
  scene.add(trunk);
 
- const leaves = new THREE.Mesh(
+ const leaves=new THREE.Mesh(
   new THREE.SphereGeometry(1.5,8,7),
-  mat(0x28753b)
+  material(0x28753b)
  );
  leaves.position.set(x,3,z);
  scene.add(leaves);
 }
 
-// DISTANT HOUSES
+// HOUSES
 for(let i=0;i<12;i++){
  const x=(i-6)*7;
- makeBox(4,3,4,x,1.5,-37,i%2?0xd7b68b:0xc78e70);
- makeBox(4.5,.5,4.5,x,3.25,-37,0x754a38);
+ box(4,3,4,x,1.5,-37,
+  i%2?0xd7b68b:0xc78e70);
+ box(4.5,.5,4.5,x,3.25,-37,0x754a38);
 }
 
 // WICKETS
-function wickets(z){
+function makeWickets(z){
  for(let x=-.3;x<=.3;x+=.3){
-  const stump = new THREE.Mesh(
+  const stump=new THREE.Mesh(
    new THREE.CylinderGeometry(.045,.045,1.1,8),
-   mat(0xf2e4b9)
+   material(0xf2e4b9)
   );
   stump.position.set(x,.55,z);
   scene.add(stump);
  }
 }
-wickets(7);
-wickets(-18);
+makeWickets(7);
+makeWickets(-18);
 
-// SIMPLE HUMAN CHARACTER
-function makePlayer(shirtColor,trouserColor){
- const player = new THREE.Group();
+// PLAYER MODEL
+function makePlayer(shirt,trousers){
+ const p=new THREE.Group();
 
- // Legs
  for(const x of [-.2,.2]){
-  const leg = new THREE.Mesh(
-   new THREE.CylinderGeometry(.105,.13,.85,10),
-   mat(trouserColor)
+  const leg=new THREE.Mesh(
+   new THREE.CylinderGeometry(.11,.13,.85,10),
+   material(trousers)
   );
   leg.position.set(x,.48,0);
-  player.add(leg);
+  p.add(leg);
 
-  const shoe = makeBox(
-   .23,.13,.38,x,.08,-.07,0x242424,player
-  );
+  box(.23,.13,.38,x,.08,-.07,0x242424,p);
  }
 
- // Body
- const body = new THREE.Mesh(
+ const body=new THREE.Mesh(
   new THREE.CylinderGeometry(.25,.34,.85,12),
-  mat(shirtColor)
+  material(shirt)
  );
  body.position.y=1.3;
- player.add(body);
+ p.add(body);
 
- // Head
- makeSphere(.23,0,1.95,0,0xc58c68,player);
+ sphere(.23,0,1.95,0,0xc58c68,p);
 
- // Arms
  for(const x of [-.34,.34]){
-  const arm = new THREE.Mesh(
+  const arm=new THREE.Mesh(
    new THREE.CylinderGeometry(.09,.11,.7,10),
-   mat(shirtColor)
+   material(shirt)
   );
   arm.position.set(x,1.35,0);
   arm.rotation.z=x<0?-.22:.22;
-  player.add(arm);
+  p.add(arm);
  }
 
- return player;
+ return p;
 }
 
 // BATTER
-// BATTER
-const batter = makePlayer(0x168cff, 0x202020);
-batter.position.set(0, 0, 4.5);
-batter.scale.set(1.5, 1.5, 1.5);
+const batter=makePlayer(0x168cff,0x202020);
+batter.position.set(0,0,4.5);
+batter.scale.set(1.35,1.35,1.35);
 scene.add(batter);
 
-// BAT PIVOT
-const batPivot = new THREE.Group();
-batPivot.position.set(.48, 1.05, -.12);
+// BAT
+const batPivot=new THREE.Group();
+batPivot.position.set(.42,1.05,-.18);
 batter.add(batPivot);
 
-makeBox(
- .24, 1.05, .12,
- 0, .48, 0,
- 0xffc15a,
- batPivot
-);
+box(.22,1.05,.12,0,.5,0,0xffc15a,batPivot);
 
-const batHandle = new THREE.Mesh(
- new THREE.CylinderGeometry(.055, .055, .5, 8),
- mat(0x49382c)
+const handle=new THREE.Mesh(
+ new THREE.CylinderGeometry(.055,.055,.5,8),
+ material(0x49382c)
 );
-batHandle.position.y = 1.25;
-batPivot.add(batHandle);
-
-batPivot.rotation.z = -.3;
+handle.position.y=1.25;
+batPivot.add(handle);
 
 // BOWLER
-const bowler = makePlayer(0xff3030, 0x202020);
-bowler.position.set(0, 0, -13);
-bowler.scale.set(1.5, 1.5, 1.5);
+const bowler=makePlayer(0xff3030,0x202020);
+bowler.position.set(0,0,-13);
+bowler.scale.set(1.35,1.35,1.35);
 scene.add(bowler);
 
 // BALL
-const ball = makeSphere(.16, 0, 1, -12, 0xc52c24);
-// BALL
-const ball = makeSphere(.16,0,1,-12,0xc52c24);
+const ball=sphere(.16,0,1,-12,0xc52c24);
 
 // GAME STATE
 let runs=0;
 let balls=0;
 let ballMoving=false;
+let shotFlight=false;
 let ballZ=-12;
 let ballX=0;
-let shotFlight=false;
-let hitDone=false;
-let swingTime=0;
-let swingPower=0;
 let shotVX=0;
 let shotVY=0;
 let shotVZ=0;
+let swingTime=0;
+let shotTimer=0;
 let lastStart=0;
+let aim=0;
+let hitDone=false;
 
 const runsText=document.getElementById('runs');
 const ballsText=document.getElementById('balls');
 const message=document.getElementById('message');
 
-// PLAYER MOVEMENT
+// BATTER MOVEMENT
 function movePlayer(amount){
  batter.position.x=Math.max(
-  -2.5,Math.min(2.5,batter.position.x+amount)
+  -2.3,Math.min(2.3,batter.position.x+amount)
  );
 }
 
-// RESET DELIVERY
+// RESET BALL
 function resetBall(){
  ballMoving=false;
  shotFlight=false;
  hitDone=false;
  ballZ=-12;
- ballX=(Math.random()-.5)*1.2;
+ ballX=(Math.random()-.5)*.8;
  ball.position.set(ballX,1,ballZ);
+ ball.visible=true;
 }
 
-// START DELIVERY
+// DELIVERY
 function startBall(){
  if(ballMoving||shotFlight||balls>=6||runs>=20)return;
-
  resetBall();
  ballMoving=true;
  message.textContent='Bowler is delivering...';
 }
 
-// BAT SWING
+// BAT SWING AND CONTACT
 function swingBat(){
- if(!ballMoving||hitDone||swingTime>0)return;
+ if(!ballMoving||hitDone)return;
 
  swingTime=1;
- swingPower=1;
+ hitDone=true;
 
- // Contact zone near batter
- if(ballZ>1.5&&ballZ<4.5&&
-    Math.abs(ballX-batter.position.x)<1.7){
+ // Allow a generous contact window near the batter
+ if(ballZ>0&&ballZ<5.5&&
+    Math.abs(ballX-batter.position.x)<1.6){
 
-  hitDone=true;
   ballMoving=false;
   balls++;
   ballsText.textContent=balls;
 
-  const timing=1-Math.abs(ballZ-3)/1.5;
+  const timing=1-Math.abs(ballZ-2.8)/2.8;
   const score=timing>.8?6:
               timing>.55?4:
               timing>.3?2:1;
@@ -337,18 +333,19 @@ function swingBat(){
   runs+=score;
   runsText.textContent=runs;
 
-  // Ball flies away into the field
+  // Direction follows the bat's chosen aim.
+  // Aim zero = straight down the pitch.
+  const angle=aim;
+  shotVX=Math.sin(angle)*.32;
+  shotVY=.23;
+  shotVZ=-Math.cos(angle)*.32;
+
   ball.position.set(ballX,1.1,ballZ);
   shotFlight=true;
+  shotTimer=0;
 
-  // Ball travels forward in the direction of the shot
-shotVX = (ballX - batter.position.x) * 0.12;
-shotVY = 0.2;
-shotVZ = -0.32;
-
-  message.textContent=
-   score===6?'SIX! Huge shot!':
-   score===4?'FOUR! Beautiful batting!':
+  message.textContent=score===6?'SIX!':
+   score===4?'FOUR!':
    score+' RUNS!';
 
   if(runs>=20){
@@ -358,19 +355,20 @@ shotVZ = -0.32;
   }
 
  }else{
-  message.textContent='Swing! Watch the ball next time.';
+  hitDone=false;
+  message.textContent='Missed the timing! Try again.';
  }
 }
 
-// MISSED DELIVERY
+// MISSED BALL
 function finishBall(){
  if(!hitDone){
   balls++;
   ballsText.textContent=balls;
-  message.textContent='Dot ball! Watch the next delivery.';
+  message.textContent='Dot ball! Next delivery coming.';
  }
-
  ballMoving=false;
+ ball.visible=false;
 
  if(balls>=6&&runs<20){
   message.textContent='OVER FINISHED! Tap RESTART.';
@@ -379,16 +377,24 @@ function finishBall(){
 
 // CONTROLS
 document.getElementById('left').addEventListener(
- 'pointerdown',()=>movePlayer(-.45)
+ 'pointerdown',()=>{
+  movePlayer(-.45);
+  aim=-.45;
+ }
 );
+
 document.getElementById('right').addEventListener(
- 'pointerdown',()=>movePlayer(.45)
+ 'pointerdown',()=>{
+  movePlayer(.45);
+  aim=.45;
+ }
 );
+
 document.getElementById('hit').addEventListener(
  'pointerdown',swingBat
 );
 
-// SWIPE TO SWING
+// SWIPE: horizontal swipe sets shot direction
 let startX=0;
 let startY=0;
 
@@ -399,9 +405,12 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 
 renderer.domElement.addEventListener('pointerup',e=>{
  const dx=e.clientX-startX;
- const dy=startY-e.clientY;
+ const dy=e.clientY-startY;
 
- if(Math.abs(dx)>30||dy>30){
+ if(Math.abs(dx)>35){
+  aim=Math.max(-.8,Math.min(.8,dx/innerWidth*2));
+ }
+ if(Math.abs(dy)>35){
   swingBat();
  }
 });
@@ -410,14 +419,13 @@ renderer.domElement.addEventListener('pointerup',e=>{
 document.getElementById('restart').addEventListener('click',()=>{
  runs=0;
  balls=0;
-
  runsText.textContent='0';
  ballsText.textContent='0';
-
  batter.position.x=0;
+ aim=0;
  swingTime=0;
+ shotTimer=0;
  resetBall();
-
  lastStart=0;
  message.textContent='New practice session! Get ready!';
 });
@@ -426,58 +434,55 @@ document.getElementById('restart').addEventListener('click',()=>{
 function animate(time){
  requestAnimationFrame(animate);
 
- // BALL DELIVERY
  if(ballMoving){
-  ballZ+=.13;
+  ballZ+=.105;
   ball.position.set(
    ballX,
-   1+Math.sin(time*.015)*.04,
+   1+Math.sin(time*.015)*.035,
    ballZ
   );
 
-  // Bowler delivery arm movement
-  bowler.rotation.x=Math.sin(time*.02)*.08;
-
-  if(ballZ>5){
+  if(ballZ>5.6){
    finishBall();
   }
  }
 
- // SHOT FLIGHT
  if(shotFlight){
   ball.position.x+=shotVX;
   ball.position.y+=shotVY;
   ball.position.z+=shotVZ;
-
   shotVY-=.009;
+  shotTimer++;
 
   if(ball.position.y<=.16){
    ball.position.y=.16;
    shotFlight=false;
+   ball.visible=false;
+  }
+
+  if(shotTimer>180){
+   shotFlight=false;
+   ball.visible=false;
   }
  }
 
- // BAT SWING ANIMATION
  if(swingTime>0){
   swingTime=Math.max(0,swingTime-.07);
-
   batPivot.rotation.z=-.3-swingTime*1.5;
-  batPivot.rotation.x=-swingTime*.8;
+  batPivot.rotation.y=aim;
  }else{
   batPivot.rotation.z=-.3;
-  batPivot.rotation.x=0;
+  batPivot.rotation.y=0;
  }
 
- // CAMERA FOLLOWS BATTER
- camera.position.x+=(batter.position.x-camera.position.x)*.06;
- camera.lookAt(batter.position.x*.35,1.2,-5);
+ // CAMERA
+ camera.position.x+=(batter.position.x-camera.position.x)*.05;
+ camera.lookAt(batter.position.x*.25,1.1,-5);
 
- // NEXT BALL
- if(
-  !ballMoving&&!shotFlight&&
-  balls<6&&runs<20&&
-  time-lastStart>1800
- ){
+ // NEXT DELIVERY
+ if(!ballMoving&&!shotFlight&&
+    balls<6&&runs<20&&
+    time-lastStart>1800){
   startBall();
   lastStart=time;
  }
@@ -493,7 +498,6 @@ addEventListener('resize',()=>{
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
-
 </script>
 </body>
 </html>
