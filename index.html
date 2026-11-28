@@ -124,6 +124,8 @@ const ball=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),material(0xc52c24)
 ball.castShadow=true;scene.add(ball);
 let ballMoving=false, hitDone=false, ballZ=-19, ballX=0;
 let runs=0, balls=0, swing=0;
+let shotFlight=false;
+let shotVX=0, shotVY=0, shotVZ=0;
 const runsText=document.getElementById('runs');
 const ballsText=document.getElementById('balls');
 const message=document.getElementById('message');
@@ -142,7 +144,7 @@ function startBall(){
  message.textContent='Watch the ball...';
 }
 
-function hit(){
+function hit(direction=0, loft=0){
  if(!ballMoving || hitDone)return;
  swing=1;
 
@@ -160,17 +162,21 @@ function hit(){
 
   runs+=score;
   runsText.textContent=runs;
+
   ballMoving=false;
-  ball.position.set(ballX,1.5,-4);
-  if(runs>=20){
-   message.textContent='20 RUNS! Challenge complete!';
-  }else if(balls>=6){
-   message.textContent='Over finished! Tap RESTART to try again.';
-  }else{
-   message.textContent=score===6?'SIX! What a shot!':
-                       score===4?'FOUR! Beautiful boundary!':
-                       score+' runs! Keep going!';
-  }
+  shotFlight=true;
+  ball.position.set(ballX,1,ballZ);
+
+  shotVX=direction*.16;
+  shotVY=.12+loft*.22;
+  shotVZ=-.28;
+
+  message.textContent=score===6?'SIX! What a shot!':
+                      score===4?'FOUR! Beautiful boundary!':
+                      score+' runs! Keep going!';
+
+  if(runs>=20)message.textContent='20 RUNS! Challenge complete!';
+  else if(balls>=6)message.textContent='Over finished!';
  }else{
   message.textContent='Missed! Watch the next ball.';
  }
@@ -187,6 +193,24 @@ function finishBall(){
 }
 
 document.getElementById('hit').addEventListener('pointerdown',hit);
+  let swipeStartX=0;
+let swipeStartY=0;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ swipeStartX=e.clientX;
+ swipeStartY=e.clientY;
+});
+
+renderer.domElement.addEventListener('pointerup',e=>{
+ const dx=e.clientX-swipeStartX;
+ const dy=swipeStartY-e.clientY;
+
+ if(Math.abs(dx)>20 || dy>20){
+  const direction=Math.max(-1,Math.min(1,dx/100));
+  const loft=Math.max(0,Math.min(1,dy/100));
+  hit(direction,loft);
+ }
+});
 document.getElementById('left').addEventListener('pointerdown',()=>camera.position.x=Math.max(-2,camera.position.x-.45));
 document.getElementById('right').addEventListener('pointerdown',()=>camera.position.x=Math.min(2,camera.position.x+.45));
 
@@ -200,11 +224,26 @@ document.getElementById('restart').addEventListener('click',()=>{
 let lastStart=0;
 function animate(time){
  requestAnimationFrame(animate);
- if(ballMoving){
+ if(shotFlight){
+  ball.position.x+=shotVX;
+  ball.position.y+=shotVY;
+  ball.position.z+=shotVZ;
+
+  shotVY-=0.012;
+
+  if(ball.position.y<=0.16){
+    ball.position.y=0.16;
+    shotFlight=false;
+  }
+}else if(ballMoving){
   ballZ+=.17;
-  ball.position.set(ballX,1+Math.sin(time*.012)*.04,ballZ);
+  ball.position.set(
+    ballX,
+    1+Math.sin(time*.012)*.04,
+    ballZ
+  );
   if(ballZ>5)finishBall();
- }
+}
  if(swing>0){
   swing=Math.max(0,swing-.09);
   bat.rotation.x=-swing*.9;
@@ -213,9 +252,7 @@ function animate(time){
   bat.rotation.x=0;
   bat.rotation.z=-.25;
  }
- if(!ballMoving && balls<6 && runs<20 && time-lastStart>1800){
-  startBall();lastStart=time;
- }
+ if(!ballMoving && !shotFlight && balls<6 && runs<20 && time-lastStart>1800){
  renderer.render(scene,camera);
 }
 animate(0);
